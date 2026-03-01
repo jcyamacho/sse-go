@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Stock Updates SSE</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; background-color: #f4f4f9; color: #333; }
+        h1 { text-align: center; }
+        #stocks { display: flex; justify-content: center; gap: 20px; margin-top: 40px; }
+        .stock { background: white; border: 1px solid #ddd; padding: 20px; border-radius: 8px; width: 150px; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .symbol { font-size: 18px; color: #555; }
+        .price { font-size: 28px; font-weight: bold; margin-top: 10px; transition: color 0.3s; }
+        .up { color: #28a745; }
+        .down { color: #dc3545; }
+    </style>
+</head>
+<body>
+    <h1>Real-time Stock Updates</h1>
+    <div id="stocks">
+        <div class="stock" id="AAPL">
+            <div class="symbol">AAPL</div>
+            <div class="price" id="AAPL-price">--</div>
+        </div>
+        <div class="stock" id="GOOGL">
+            <div class="symbol">GOOGL</div>
+            <div class="price" id="GOOGL-price">--</div>
+        </div>
+        <div class="stock" id="MSFT">
+            <div class="symbol">MSFT</div>
+            <div class="price" id="MSFT-price">--</div>
+        </div>
+    </div>
+
+    <script>
+        const evtSource = new EventSource("/events");
+
+        evtSource.addEventListener("stock-update", (event) => {
+            const data = JSON.parse(event.data);
+            const priceElement = document.getElementById(`${data.symbol}-price`);
+
+            if (priceElement) {
+                const oldPrice = parseFloat(priceElement.innerText.replace('$', ''));
+                const newPrice = data.price.toFixed(2);
+                priceElement.innerText = `$${newPrice}`;
+
+                if (!Number.isNaN(oldPrice)) {
+                    if (newPrice > oldPrice) {
+                        priceElement.className = "price up";
+                    } else if (newPrice < oldPrice) {
+                        priceElement.className = "price down";
+                    }
+                }
+            }
+        });
+
+        evtSource.onerror = (err) => {
+            console.error("EventSource failed:", err);
+        };
+    </script>
+</body>
+</html>
